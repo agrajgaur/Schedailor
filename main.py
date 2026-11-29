@@ -173,102 +173,206 @@ import subprocess
 tasks = []
 choice_counter = 0
 
+# --- FILE HANDLING: Load saved tasks on startup ---
+if os.path.exists("tasks.txt"):
+    with open("tasks.txt", "r") as f:
+        for line in f:
+            parts = line.strip().split("|")
+            if len(parts) == 5:
+                tasks.append([parts[0], int(parts[1]), int(parts[2]), int(parts[3]), parts[4] == "True"])
+
+def save_tasks():
+    with open("tasks.txt", "w") as f:
+        for t in tasks:
+            f.write(f"{t[0]}|{t[1]}|{t[2]}|{t[3]}|{t[4]}\n")
+
+# Colour Palette
+CYAN_HEADING = "\033[1;4;7;36m"
+CYAN_BOLD = "\033[1;36m"
+RED_BOLD = "\033[1;31m"
+GREEN_BOLD = "\033[1;32m"
+YELLOW_BOLD = "\033[1;33m"
+BLUE_BOLD = "\033[1;34m"
+MAGENTA_BOLD = "\033[1;35m"
+WHITE_BOLD = "\033[1;37m"
+RESET = "\033[0m"
+
 while True:
-    subprocess.run('cls' if os.name == 'nt' else 'clear', shell=True)             # For resetting the ui, without printing it again
+    subprocess.run('cls' if os.name == 'nt' else 'clear', shell=True)
 
-    print('\n')
-    print('\n')
-
-    # Colour Pallete
-
-    CYAN_HEADING = "\033[1;4;7;36m"
-    CYAN_BOLD = "\033[1;36m"
-    RED_BOLD = "\033[1;31m"
-    GREEN_BOLD = "\033[1;32m"
-    YELLOW_BOLD = "\033[1;33m"
-    BLUE_BOLD = "\033[1;34m"
-    MAGENTA_BOLD = "\033[1;35m"
-    WHITE_BOLD = "\033[1;37m"
-    RESET = "\033[0m"
-
+    print('\n\n')
     print(f"\033[1;36m+{'=' * 100}+\033[0m")
     print(f"  {CYAN_HEADING}                                             SCHEDAILOR                                           {RESET}")
     print(f"\033[1;36m+{'=' * 100}+\033[0m")
     print(f'{MAGENTA_BOLD}                        - Your scheduler, tailored specially for your own needs{RESET}')
-    print(f"          \n{CYAN_BOLD}[V]{RESET}iew Schedule   {CYAN_BOLD}[A]{RESET}dd Tasks    {CYAN_BOLD}[E]{RESET}dit Tasks    {CYAN_BOLD}[Q]{RESET}uit \n")
+    print(f"          \n{CYAN_BOLD}[V]{RESET}iew Schedule   {CYAN_BOLD}[A]{RESET}dd Tasks    {CYAN_BOLD}[E]{RESET}dit / Complete Tasks    {CYAN_BOLD}[Q]{RESET}uit \n")
 
     if choice_counter == 0:
-        choice =  input("\nWhere would you like to begin with ? ").lower().strip() 
+        choice = input("\nWhere would you like to begin with ? ").lower().strip()
     else:
-        choice =  input("\nAny other requests :) ? ").lower().strip() 
+        choice = input("\nAny other requests :) ? ").lower().strip()
 
-    if choice.lower() == "q":  
+    # -------------------- QUIT --------------------
+    if choice == "q":
+        save_tasks()
         choice_counter = 0
-        print(f"\n{MAGENTA_BOLD}Closing Schedailor. Goodbye!{RESET}\n")
+        print(f"\n{GREEN_BOLD}Tasks saved! {MAGENTA_BOLD}Closing Schedailor. Goodbye!{RESET}\n")
         break
 
-    elif choice.lower() == 'e':
-        print('Not yet implemented editing of tasks ')
-        input("\nPress Enter To Return To The Main Menu...")
-
-    elif choice.lower() == 'v':
+    # -------------------- VIEW SCHEDULE (WITH SORTING) --------------------
+    elif choice == 'v':
         choice_counter += 1
-        if not tasks:                                 
-                print(f"{YELLOW_BOLD}No Tasks Yet!{RESET} ")
-                input("\nPress Enter to return to the Main Menu...")
+        if not tasks:
+            print(f"{YELLOW_BOLD}No Tasks Yet!{RESET} ")
+            input("\nPress Enter to return to the Main Menu...")
         else:
+            print(f"\n{YELLOW_BOLD}Sort Schedule By:{RESET} [1] Priority (High-Low) | [2] Toughness (High-Low) | [3] Duration (Low-High) | [Enter] Default")
+            sort_choice = input("Choice: ").strip()
+
+            if sort_choice == '1':
+                tasks.sort(key=lambda x: x[3], reverse=True)
+            elif sort_choice == '2':
+                tasks.sort(key=lambda x: x[2], reverse=True)
+            elif sort_choice == '3':
+                tasks.sort(key=lambda x: x[1])
+
             for i, task in enumerate(tasks, 1):
-                check = f'{GREEN_BOLD} ☑ {RESET}' if task[4] else f'{RED_BOLD} ◻ {RESET}'                                                                            # this checks if the task is assigned False or True. if True, it will mark it done/checked
-                print(f"\n {WHITE_BOLD}{i}.{RESET} {check} {WHITE_BOLD}{task[0].title()}{RESET} \n Duration : {BLUE_BOLD}{task[1]}{RESET} hours {CYAN_BOLD}|{RESET} Toughness Level : {BLUE_BOLD}{task[2]}{RESET}/10 {CYAN_BOLD}|{RESET} Priority Level : {BLUE_BOLD}{task[3]}{RESET}/10 ")     # task is sub-list. Tasks has all the tasks, say 1-5. task will have the objects inside its list.                    
+                check = f'{GREEN_BOLD} ☑ {RESET}' if task[4] else f'{RED_BOLD} ◻ {RESET}'
+                print(f"\n {WHITE_BOLD}{i}.{RESET} {check} {WHITE_BOLD}{task[0].title()}{RESET}")
+                print(f"    Duration : {BLUE_BOLD}{task[1]}{RESET} hours {CYAN_BOLD}|{RESET} Toughness : {BLUE_BOLD}{task[2]}{RESET}/10 {CYAN_BOLD}|{RESET} Priority : {BLUE_BOLD}{task[3]}{RESET}/10")
+
             input("\nPress Enter to return to the Main Menu...")
 
-    
-    elif choice.lower() == "a":
+    # -------------------- ADD TASKS --------------------
+    elif choice == "a":
         choice_counter += 1
         print(f"\n{YELLOW_BOLD}Please Type In Your Task Within The Given Format{RESET} ")
-        while True :
-            store_tasks = input(f'Task Name : Duration To Complete The Task(in hrs) : Toughness Level (1-10) : Priority Level (1-10)  {YELLOW_BOLD}(Enter End To Stop Adding Tasks){RESET} \n')
-            split_tasks = store_tasks.split(':')
-            
-            if store_tasks=='end':
-                print(f'\n{YELLOW_BOLD}View your tasks by entering V in the main menu !{RESET} ')
+        while True:
+            store_tasks = input(f'Task Name : Duration(hrs) : Toughness(1-10) : Priority(1-10)  {YELLOW_BOLD}(Enter "end" to stop){RESET}\n')
+
+            if store_tasks.strip().lower() == 'end':
+                save_tasks()
+                print(f'\n{YELLOW_BOLD}View your tasks by entering V in the main menu!{RESET}')
                 input("Press Enter to return to the Main Menu... ")
                 break
 
-            if len(split_tasks) != 4:                                   # dtp should be in integer 
-                print(f'\n{RED_BOLD}Invalid input format. Please write in required format(e.g., Study:2:8:10){RESET}')
-                continue      
-            
+            split_tasks = store_tasks.split(':')
+
+            if len(split_tasks) != 4:
+                print(f'\n{RED_BOLD}Invalid input format. Please use format (e.g., Study:2:8:10){RESET}')
+                continue
+
             for i in range(len(split_tasks)):
                 split_tasks[i] = split_tasks[i].strip()
-                
-            is_valid = True #this is added to account for the continue function added to each place where the the programs input fails. 
-                            # because of the outer while loop still running, the continue function will make the program still save the data from tasks.append and return unnecessary data
-                
-            for i in range(1 , len(split_tasks)):
 
+            is_valid = True
+            for i in range(1, len(split_tasks)):
                 try:
                     split_tasks[i] = int(split_tasks[i])
                 except ValueError:
-                    print(f'\n{RED_BOLD}Please use only valid numbers(natural) as input for Duration,Toughness Level and Priority Level {RESET}')
+                    print(f'\n{RED_BOLD}Please use valid whole numbers for Duration, Toughness, and Priority.{RESET}')
                     is_valid = False
-                    break 
-                
-                if not (1<=split_tasks[i]<=10):
-                    print(f"{RED_BOLD}Please input in the provided range {RESET}")
+                    break
+
+                if i == 1 and split_tasks[i] <= 0:
+                    print(f"{RED_BOLD}Duration must be greater than 0.{RESET}")
                     is_valid = False
-                    break 
-                
-            if is_valid == False:    
+                    break
+                elif i > 1 and not (1 <= split_tasks[i] <= 10):
+                    print(f"{RED_BOLD}Toughness and Priority must be between 1 and 10.{RESET}")
+                    is_valid = False
+                    break
+
+            if not is_valid:
                 continue
-            
-            split_tasks.append(False)        # Skips code below it for invalid input , and restarts the loop
+
+            split_tasks.append(False)  # Default checkbox state = Incomplete
             tasks.append(split_tasks)
-            print(f'{GREEN_BOLD}Task "{split_tasks[0]}" Added Successfully{RESET} \n') 
+            save_tasks()
+            print(f'{GREEN_BOLD}Task "{split_tasks[0]}" Added Successfully!{RESET}\n')
 
+    # -------------------- EDIT / CHECKBOX / DELETE --------------------
+    elif choice == 'e':
+        choice_counter += 1
+        if not tasks:
+            print(f"\n{YELLOW_BOLD}No Tasks Available to Edit!{RESET}")
+            input("\nPress Enter to return to the Main Menu...")
+            continue
+
+        while True:
+            print(f"\n{CYAN_BOLD}--- YOUR TASKS ---{RESET}")
+            for i, task in enumerate(tasks, 1):
+                check = f'{GREEN_BOLD} ☑ {RESET}' if task[4] else f'{RED_BOLD} ◻ {RESET}'
+                print(f" {WHITE_BOLD}{i}.{RESET} {check} {task[0].title()} (Dur: {task[1]}h | Tough: {task[2]}/10 | Prio: {task[3]}/10)")
+
+            pick = input(f"\nEnter Task Number to Edit/Complete {YELLOW_BOLD}(or '0' to go back){RESET}: ").strip()
+            if pick == '0':
+                break
+
+            try:
+                idx = int(pick) - 1
+                if not (0 <= idx < len(tasks)):
+                    print(f"{RED_BOLD}Invalid task number!{RESET}")
+                    continue
+            except ValueError:
+                print(f"{RED_BOLD}Please enter a valid number!{RESET}")
+                continue
+
+            selected = tasks[idx]
+            print(f"\nSelected: {WHITE_BOLD}{selected[0].title()}{RESET}")
+            print(f"{CYAN_BOLD}[1]{RESET} Toggle Complete / Incomplete (☑ / ◻)")
+            print(f"{CYAN_BOLD}[2]{RESET} Edit Task Details")
+            print(f"{CYAN_BOLD}[3]{RESET} Delete Task Forever")
+            print(f"{CYAN_BOLD}[4]{RESET} Cancel")
+
+            action = input("Choose an action: ").strip()
+
+            # 1. Checkbox Toggle
+            if action == '1':
+                selected[4] = not selected[4]  # Flips True -> False or False -> True
+                status = f"{GREEN_BOLD}Completed ☑{RESET}" if selected[4] else f"{RED_BOLD}Incomplete ◻{RESET}"
+                save_tasks()
+                print(f'Task "{selected[0]}" marked as {status}!\n')
+
+            # 2. Edit Details
+            elif action == '2':
+                print(f"{YELLOW_BOLD}(Press Enter without typing to keep the current value){RESET}")
+                new_name = input(f"New Name [{selected[0]}]: ").strip()
+                if new_name:
+                    selected[0] = new_name
+
+                new_dur = input(f"New Duration [{selected[1]}]: ").strip()
+                if new_dur.isdigit() and int(new_dur) > 0:
+                    selected[1] = int(new_dur)
+
+                new_tough = input(f"New Toughness 1-10 [{selected[2]}]: ").strip()
+                if new_tough.isdigit() and 1 <= int(new_tough) <= 10:
+                    selected[2] = int(new_tough)
+
+                new_prio = input(f"New Priority 1-10 [{selected[3]}]: ").strip()
+                if new_prio.isdigit() and 1 <= int(new_prio) <= 10:
+                    selected[3] = int(new_prio)
+
+                save_tasks()
+                print(f"{GREEN_BOLD}Task updated successfully!{RESET}\n")
+
+            # 3. Delete Task
+            elif action == '3':
+                removed = tasks.pop(idx)
+                save_tasks()
+                print(f'{RED_BOLD}Task "{removed[0]}" deleted permanently!{RESET}\n')
+                if not tasks:
+                    input("All tasks cleared. Press Enter to return to Main Menu...")
+                    break
+
+            elif action == '4':
+                continue
+            else:
+                print(f"{RED_BOLD}Invalid action!{RESET}")
+
+    # -------------------- INVALID MENU OPTION --------------------
     else:
-
-        print(f'\n{RED_BOLD}Invalid input! Please select from given options -> {RESET}')               
+        print(f'\n{RED_BOLD}Invalid input! Please select [V], [A], [E], or [Q].{RESET}')
         input("\nPress Enter to return to the Main Menu...")
 
 # --------------------------------------------------------------------------------------------------------------------------------- #
